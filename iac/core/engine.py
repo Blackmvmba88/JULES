@@ -1,30 +1,46 @@
 from typing import List, Dict, Any
-from iac.core.base import BaseModule
+from iac.core.base import BaseModule, Content
 
 class Engine:
     """
     Orquestador central de la IAC.
-    Maneja el flujo de datos entre los diferentes módulos cognitivos.
+    Maneja el flujo de datos multimodal entre los módulos.
     """
 
     def __init__(self):
         self.modules: Dict[str, BaseModule] = {}
-        self.global_context: Dict[str, Any] = {}
+        self.global_context: Dict[str, Any] = {
+            "history": [],
+            "current_goal": None,
+            "system_state": {}
+        }
 
     def register_module(self, module: BaseModule):
         """Registra un nuevo módulo en el motor."""
         self.modules[module.name] = module
 
-    async def run_cycle(self, initial_input: Any):
+    async def run_cycle(self, input_contents: List[Content]) -> List[Content]:
         """
-        Ejecuta un ciclo cognitivo completo a través de los módulos registrados.
-        Por ahora, sigue un flujo lineal básico de demostración.
+        Ejecuta un ciclo cognitivo completo.
         """
-        current_data = initial_input
+        current_contents = input_contents
 
-        # El orden de ejecución idealmente sería dinámico o basado en dependencias.
-        # En esta fase inicial, simplemente iteramos sobre los módulos registrados.
-        for name, module in self.modules.items():
-            current_data = await module.process(current_data, self.global_context)
+        # Flujo cognitivo orquestado ampliado
+        order = [
+            "observation",
+            "memory",
+            "context",
+            "planning",
+            "reasoning",
+            "image_gen",
+            "speech",
+            "execution",
+            "learning"
+        ]
 
-        return current_data
+        for module_name in order:
+            if module_name in self.modules:
+                module = self.modules[module_name]
+                current_contents = await module.process(current_contents, self.global_context)
+
+        return current_contents
