@@ -1,0 +1,13 @@
+{
+  "project": "IAC",
+  "key_patterns": [
+    "Modular cognitive cycle implementation",
+    "Multimodal content handling using Enum-based typing",
+    "Asynchronous module processing orchestrated by a central Engine"
+  ],
+  "successful_solutions": [
+    "Context persistence by extending global_context in Engine.run_cycle",
+    "Keyword-based memory retrieval to inject relevant facts into the reasoning prompt",
+    "Selective speech synthesis to reduce output noise"
+  ]
+}

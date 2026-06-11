@@ -43,4 +43,6 @@ class Engine:
                 module = self.modules[module_name]
                 current_contents = await module.process(current_contents, self.global_context)
 
+        # Actualizar historial en el contexto global
+        self.global_context["history"].extend(current_contents)
         return current_contents
