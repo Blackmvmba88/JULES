@@ -1,49 +1,38 @@
-import chromadb
-from chromadb.config import Settings
 from iac.core.base import BaseModule, Content, ContentType
-from typing import List, Dict, Any, Optional
-import uuid
+from typing import List, Dict, Any
 
 class MemoryModule(BaseModule):
-    """
-    Módulo de memoria persistente basado en ChromaDB.
-    Permite almacenamiento y recuperación semántica de información.
-    """
-    def __init__(self, name: str = "memory", persist_directory: str = "./.iac_memory"):
+    def __init__(self, name: str = "memory"):
         super().__init__(name)
-        self.client = chromadb.PersistentClient(path=persist_directory)
-        self.collection = self.client.get_or_create_collection(name="iac_main")
+        self.long_term_storage: List[Content] = []
 
     async def process(self, input_content: List[Content], context: Dict[str, Any] = None) -> List[Content]:
-        # 1. Almacenar nuevos contenidos relevantes
-        for content in input_content:
-            if content.content_type in [ContentType.TEXT, ContentType.CODE]:
-                self.collection.add(
-                    documents=[str(content.data)],
-                    metadatas=[{**content.metadata, "type": content.content_type.value}],
-                    ids=[str(uuid.uuid4())]
-                )
+        # 1. Almacenar nueva información relevante
+        for item in input_content:
+            if item.content_type in [ContentType.TEXT, ContentType.CODE]:
+                # Evitar duplicados simples
+                if item.data not in [m.data for m in self.long_term_storage]:
+                    self.long_term_storage.append(item)
 
-        # 2. Recuperar contexto relevante si hay texto en la entrada
-        text_inputs = [c.data for c in input_content if c.content_type == ContentType.TEXT]
-        if text_inputs:
-            query_text = " ".join(text_inputs)
-            results = self.collection.query(
-                query_texts=[query_text],
-                n_results=3
-            )
+        # 2. Recuperación básica (Búsqueda por palabras clave simple)
+        retrieved_contents = []
+        query_texts = [c.data for c in input_content if c.content_type == ContentType.TEXT]
 
-            if results['documents'] and results['documents'][0]:
-                recovered_docs = results['documents'][0]
-                if context is not None:
-                    context['relevant_memories'] = recovered_docs
+        for query in query_texts:
+            keywords = str(query).lower().split()
+            for stored in self.long_term_storage:
+                # Si alguna palabra clave coincide y no está ya en el input actual
+                if any(kw in str(stored.data).lower() for kw in keywords if len(kw) > 3):
+                    if stored not in input_content:
+                        retrieved_contents.append(Content(
+                            data=f"Recuerdo: {stored.data}",
+                            content_type=ContentType.SYSTEM,
+                            metadata={"source": "memory_retrieval"}
+                        ))
+                        # Limitar a 2 recuerdos por ciclo para no saturar
+                        if len(retrieved_contents) >= 2:
+                            break
+            if len(retrieved_contents) >= 2:
+                break
 
-                # Opcionalmente añadir a la lista de contenidos para que otros módulos lo vean
-                for doc in recovered_docs:
-                    input_content.append(Content(
-                        data=f"[Memoria recuperada]: {doc}",
-                        content_type=ContentType.SYSTEM,
-                        metadata={"source": "long_term_memory"}
-                    ))
-
-        return input_content
+        return input_content + retrieved_contents
